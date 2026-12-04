@@ -1,12 +1,12 @@
 # CLAUDE.md — claude-code-docker
 
-This project provides the Docker infrastructure for running Claude Code in isolated, persistent containers. It supports multiple named profiles (PSD and personal) with separate credentials but identical filesystem access.
+This project provides the Docker infrastructure for running Claude Code in isolated, persistent containers. It supports multiple named profiles (work and personal) with separate credentials but identical filesystem access.
 
 ## What This Project Does
 
 `run-claude.sh` builds a Docker image, starts a named detached container, waits for setup to complete, then attaches an interactive Claude Code session via `docker exec`. If the container is already running, it attaches directly without rebuilding.
 
-The shell functions `claude-psd` and `claude-personal` (defined in `~/.zshrc-claude-psd` and `~/.zshrc-claude-personal`) are the primary entry points — they set the appropriate credentials and call `run-claude.sh`.
+The shell functions `claude-work` and `claude-personal` (defined in `~/.zshrc-claude-work` and `~/.zshrc-claude-personal`) are the primary entry points — they set the appropriate credentials and call `run-claude.sh`.
 
 ## File Structure
 
@@ -16,12 +16,12 @@ The shell functions `claude-psd` and `claude-personal` (defined in `~/.zshrc-cla
 | `Dockerfile` | Container image — Node 22 slim + Claude Code + tools |
 | `entrypoint.sh` | Container init — firewall, credential staging, SSH setup, ownership fixes |
 | `init-firewall.sh` | iptables allowlist — runs at container startup as root |
-| `claude-docker-psd.conf` | PSD profile config — `auth-token`, PSD workspace, `MOUNT_MAC_HOME=true` |
+| `claude-docker-work.conf` | work profile config — `auth-token`, work workspace, `MOUNT_MAC_HOME=true` |
 | `claude-docker-personal.conf` | Personal profile config — `keychain`, personal workspace, `MOUNT_MAC_HOME=true` |
 | `claude-docker.conf.example` | Template for new conf files |
 | `statusline.sh` | Claude Code status bar script (copy to `~/.claude/statusline.sh`) |
 | `settings.json.example` | Recommended `~/.claude/settings.json` |
-| `~/.zshrc-claude-psd` | Shell function: `claude-psd` and `claude-psd-update` |
+| `~/.zshrc-claude-work` | Shell function: `claude-work` and `claude-work-update` |
 | `~/.zshrc-claude-personal` | Shell function: `claude-personal` and `claude-personal-update` |
 
 ## Dual-Profile Architecture
@@ -29,17 +29,17 @@ The shell functions `claude-psd` and `claude-personal` (defined in `~/.zshrc-cla
 Both profiles are identical in filesystem visibility. They differ only in auth and Claude state:
 
 ```
-claude-psd()                           claude-personal()
+claude-work()                           claude-personal()
   ├── AUTH_METHOD=auth-token              ├── AUTH_METHOD=keychain
   ├── ANTHROPIC_BASE_URL=custom endpoint   ├── (uses claude.ai keychain creds)
-  ├── CLAUDE_STATE_DIR=~/.claude-psd      ├── CLAUDE_STATE_DIR=~/.claude-personal
-  └── conf: claude-docker-psd.conf        └── conf: claude-docker-personal.conf
+  ├── CLAUDE_STATE_DIR=~/.claude-work      ├── CLAUDE_STATE_DIR=~/.claude-personal
+  └── conf: claude-docker-work.conf        └── conf: claude-docker-personal.conf
 
 Both mount:
   - $HOME → $HOME (MOUNT_MAC_HOME=true, read-write)
   - $HOME/Documents/_dev → /_dev (DEV_ROOT)
   - /workspace → WORKSPACE_DIR (default: $HOME/Documents/_dev)
-  - ~/.claude-{psd|personal} → /home/claude/.claude
+  - ~/.claude-{work|personal} → /home/claude/.claude
   - All detected credential dirs (~/.aws, ~/.config/gh, etc.)
 ```
 
@@ -72,16 +72,16 @@ Both mount:
 
 ### Add a new allowed domain to the firewall
 
-Edit `claude-docker-psd.conf` or `claude-docker-personal.conf`:
+Edit `claude-docker-work.conf` or `claude-docker-personal.conf`:
 ```bash
 EXTRA_ALLOWED_DOMAINS="newdomain.com another.io"
 ```
-Then restart with `--fresh` to apply: `claude-psd --fresh`
+Then restart with `--fresh` to apply: `claude-work --fresh`
 
 ### Force a fresh container (pick up new conf settings)
 
 ```bash
-claude-psd --fresh
+claude-work --fresh
 claude-personal --fresh
 ```
 
@@ -90,7 +90,7 @@ This stops the existing container (`docker rm -f`) before starting a new one.
 ### Rebuild the Docker image from scratch
 
 ```bash
-claude-psd-update      # stops container, rebuilds image with --no-cache
+claude-work-update      # stops container, rebuilds image with --no-cache
 claude-personal-update
 ```
 
@@ -98,12 +98,12 @@ claude-personal-update
 
 1. In `run-claude.sh`: add detection logic in the "Additional credential mounts" section, using the same staging pattern (`-v "$HOME/.foo:/mnt/host-foo:ro"`)
 2. In `entrypoint.sh`: add the corresponding copy block in the credential staging section, setting correct ownership and permissions
-3. Run `claude-psd-update` to rebuild the image
+3. Run `claude-work-update` to rebuild the image
 
 ### Change the workspace for one session
 
 ```bash
-claude-psd my-session --work-dir ~/Documents/_dev/amver-cli
+claude-work my-session --work-dir ~/Documents/_dev/work-project
 ```
 
 The `WORKSPACE_DIR` in the conf is the default; `--work-dir` overrides it for that session only.
