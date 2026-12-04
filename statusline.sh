@@ -325,7 +325,7 @@ profile_color() { if [ "$use_color" -eq 1 ]; then printf '\033[1;38;5;255m'; fi;
 # Line 1: Profile badge (if set) + directory + model + version + style
 if [ -n "${CLAUDE_PROFILE:-}" ]; then
   case "${CLAUDE_PROFILE^^}" in
-    PSD*)      badge_bg='\033[48;5;22m';  badge_label=" PSD " ;;       # dark forest green bg
+    WORK*)     badge_bg='\033[48;5;22m';  badge_label=" Work " ;;       # dark forest green bg
     PERSONAL*) badge_bg='\033[48;5;91m';  badge_label=" Personal " ;;  # purple bg
     *)         badge_bg='\033[48;5;236m'; badge_label=" ${CLAUDE_PROFILE} " ;;
   esac

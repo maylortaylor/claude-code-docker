@@ -41,42 +41,42 @@ This container is designed to give Claude broad filesystem access for productive
 
 ---
 
-## Dual-Profile Setup (PSD + Personal)
+## Dual-Profile Setup (Work + Personal)
 
-This repo includes two conf files for two separate Claude identities. The shell functions in `~/.zshrc-claude-psd` and `~/.zshrc-claude-personal` wire them up as terminal commands.
+This repo includes two conf files for two separate Claude identities. The shell functions in `~/.zshrc-claude-work` and `~/.zshrc-claude-personal` wire them up as terminal commands.
 
-| | `claude-psd` | `claude-personal` |
+| | `claude-work` | `claude-personal` |
 |---|---|---|
 | **Auth** | `auth-token` → custom endpoint | `keychain` → `claude.ai` |
-| **Claude state** | `~/.claude-psd` | `~/.claude-personal` |
-| **Conf file** | `claude-docker-psd.conf` | `claude-docker-personal.conf` |
-| **Container name** | `claude-psd` | `claude-personal` |
-| **Filesystem access** | Same as personal | Same as PSD |
+| **Claude state** | `~/.claude-work` | `~/.claude-personal` |
+| **Conf file** | `claude-docker-work.conf` | `claude-docker-personal.conf` |
+| **Container name** | `claude-work` | `claude-personal` |
+| **Filesystem access** | Same as personal | Same as work |
 
 Both profiles mount identical filesystem paths — they differ only in credentials and Claude state directory. This means Claude sees the same files regardless of which profile you use.
 
 ### Shell Commands
 
 ```bash
-# Start PSD/work session (uses custom endpoint)
-claude-psd
+# Start work session (uses custom endpoint)
+claude-work
 
 # Start personal session (uses claude.ai keychain credentials)
 claude-personal
 
 # Force-recreate container (picks up latest conf, fixes stale mounts)
-claude-psd --fresh
+claude-work --fresh
 claude-personal --fresh
 
 # Named session (custom container name)
-claude-psd my-project
+claude-work my-project
 claude-personal my-project
 
 # Override workspace for this session
-claude-psd my-project --work-dir ~/Documents/_dev/amver-cli
+claude-work my-project --work-dir ~/Documents/_dev/work-project
 
 # Update a specific profile's image (no-cache rebuild)
-claude-psd-update
+claude-work-update
 claude-personal-update
 ```
 
@@ -156,7 +156,7 @@ All configuration lives in a `.conf` file (gitignored). See `claude-docker.conf.
 | Method | `AUTH_METHOD` value | When to use |
 |--------|---------------------|-------------|
 | macOS Keychain | `keychain` | Default for claude.ai OAuth on macOS |
-| Auth token | `auth-token` | Custom endpoints (e.g. PSD's LiteLLM proxy) |
+| Auth token | `auth-token` | Custom endpoints (e.g. a work LiteLLM proxy) |
 | Credentials file | `file` | Linux / CI — point to `.credentials.json` on disk |
 | API key | `api-key` | Direct Anthropic API key |
 
@@ -179,7 +179,7 @@ For `auth-token`, set `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL` as environ
 | `MOUNT_MAC_HOME` | `false` | Mounts `$HOME` at its real macOS path inside the container |
 | `MOUNT_MAC_HOME_RO` | `false` | If `true`, the home directory mount is read-only |
 
-**Example (from `claude-docker-psd.conf`):**
+**Example (from `claude-docker-work.conf`):**
 ```bash
 WORKSPACE_DIR="${WORKSPACE_DIR:-$HOME/Documents/_dev}"
 DEV_ROOT="$HOME/Documents/_dev"
@@ -194,7 +194,7 @@ Each profile uses its own state directory, set via `CLAUDE_STATE_DIR` in the she
 
 | Profile | State dir | Mounted at |
 |---------|-----------|------------|
-| `claude-psd` | `~/.claude-psd` | `/home/claude/.claude` |
+| `claude-work` | `~/.claude-work` | `/home/claude/.claude` |
 | `claude-personal` | `~/.claude-personal` | `/home/claude/.claude` |
 
 This keeps credentials, plugins, session history, and settings fully isolated between profiles. Each state directory needs its own `settings.json` — copy `settings.json.example` into each one and customize as needed.
@@ -224,7 +224,7 @@ Credentials are staged read-only at `/mnt/` and copied by `entrypoint.sh` so the
 
 ### Additional Domains (Firewall)
 
-The firewall allowlist includes: Anthropic API, GitHub, GitLab (PSD instance), plugin marketplace, npm, PyPI, AWS STS, Atlassian auth, and SSH (port 22).
+The firewall allowlist includes: Anthropic API, GitHub, GitLab (work instance), plugin marketplace, npm, PyPI, AWS STS, Atlassian auth, and SSH (port 22).
 
 To add more:
 ```bash
@@ -269,7 +269,7 @@ A `statusline.sh` script is included in this repo. Point the `statusLine.command
 }
 ```
 
-Set this in **every profile's state directory** (e.g. `~/.claude-psd/settings.json`, `~/.claude-personal/settings.json`). Each profile has its own `settings.json` — the statusline command must be set in each one.
+Set this in **every profile's state directory** (e.g. `~/.claude-work/settings.json`, `~/.claude-personal/settings.json`). Each profile has its own `settings.json` — the statusline command must be set in each one.
 
 > **Do not copy `statusline.sh` to `~/.claude/statusline.sh`.** Pointing directly at the repo means updates to the script take effect immediately without re-copying.
 

@@ -17,7 +17,7 @@ Add an opt-in "local AI agent" feature to claude-code-docker that lets Claude So
 - Claude delegates to the local model for routine/repetitive tasks; handles complex work itself
 - Feature is **off by default** — explicit opt-in per session
 - Zero changes to existing container lifecycle, auth, firewall, or profiles
-- Works with both `claude-psd` and `claude-personal` profiles
+- Works with both `claude-work` and `claude-personal` profiles
 
 ---
 
@@ -122,7 +122,7 @@ su - claude -c "queue-watcher.sh &"
 
 ### 5. `settings.json` (MCP server registration)
 
-Add to each profile's `settings.json` (`~/.claude-psd/settings.json`, `~/.claude-personal/settings.json`):
+Add to each profile's `settings.json` (`~/.claude-work/settings.json`, `~/.claude-personal/settings.json`):
 
 ```json
 {
@@ -135,7 +135,7 @@ Add to each profile's `settings.json` (`~/.claude-psd/settings.json`, `~/.claude
 }
 ```
 
-### 6. Shell function updates (`~/.zshrc-claude-psd`, `~/.zshrc-claude-personal`)
+### 6. Shell function updates (`~/.zshrc-claude-work`, `~/.zshrc-claude-personal`)
 
 Add `--agent-on` / `--agent-off` flag parsing before forwarding args to `run-claude.sh`:
 
@@ -159,10 +159,10 @@ _claude_run() {
 
 Aliases become (using actual paths from the existing zshrc functions):
 ```bash
-alias claude-psd="_claude_run --conf <path-to>/claude-docker-psd.conf"
+alias claude-work="_claude_run --conf <path-to>/claude-docker-work.conf"
 alias claude-personal="_claude_run --conf <path-to>/claude-docker-personal.conf"
 ```
-Implementation reads the existing `~/.zshrc-claude-psd` and `~/.zshrc-claude-personal` to determine the current alias structure before modifying.
+Implementation reads the existing `~/.zshrc-claude-work` and `~/.zshrc-claude-personal` to determine the current alias structure before modifying.
 
 ---
 
@@ -170,9 +170,9 @@ Implementation reads the existing `~/.zshrc-claude-psd` and `~/.zshrc-claude-per
 
 | Command | Effect |
 |---------|--------|
-| `claude-psd` | Starts normally; agent state = whatever flag file currently is |
-| `claude-psd --agent-on` | Creates flag file, then starts |
-| `claude-psd --agent-off` | Removes flag file, then starts |
+| `claude-work` | Starts normally; agent state = whatever flag file currently is |
+| `claude-work --agent-on` | Creates flag file, then starts |
+| `claude-work --agent-off` | Removes flag file, then starts |
 | `agent-on` (optional alias) | Creates flag file mid-session |
 | `agent-off` (optional alias) | Removes flag file mid-session |
 
@@ -233,7 +233,7 @@ Claude always supervises local agent output. For anything critical or ambiguous,
 - `init-firewall.sh` — untouched (host gateway already allowed)
 - Container lifecycle, auth, SSH, credential forwarding — untouched
 - Multi-profile setup — both profiles get the feature automatically
-- `claude-docker-psd.conf` / `claude-docker-personal.conf` — untouched
+- `claude-docker-work.conf` / `claude-docker-personal.conf` — untouched
 
 ---
 
@@ -266,7 +266,7 @@ ollama serve
 | `entrypoint.sh` | **Modified** — start queue watcher |
 | `settings.json.example` | **Modified** — add mcpServers example |
 | `README.md` | **Modified** — document local agent feature |
-| `~/.zshrc-claude-psd` | **Modified** — add --agent-on/off flag parsing |
+| `~/.zshrc-claude-work` | **Modified** — add --agent-on/off flag parsing |
 | `~/.zshrc-claude-personal` | **Modified** — same |
 
 ---
